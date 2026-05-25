@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<title>Самокат Pet</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:'Inter',sans-serif;
+    background:#ffe7ef;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+}
+
+.app{
+    width:100%;
+    max-width:420px;
+    background:white;
+    border-radius:30px;
+    padding:24px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.1);
+}
+
+.header{
+    text-align:center;
+    margin-bottom:24px;
+}
+
+.header h1{
+    font-size:28px;
+    color:#ff3b7f;
+}
+
+.subtitle{
+    color:#777;
+    margin-top:8px;
+    font-size:14px;
+}
+
+.pet-area{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+
+.pet{
+    width:220px;
+    height:220px;
+    border-radius:50%;
+    background:linear-gradient(145deg,#fff0f5,#ffd1e3);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:110px;
+    margin-bottom:20px;
+    transition:0.3s;
+}
+
+.level-box{
+    background:#fff5f8;
+    padding:14px 18px;
+    border-radius:18px;
+    width:100%;
+    text-align:center;
+    margin-bottom:18px;
+}
+
+.level{
+    font-size:20px;
+    font-weight:700;
+    color:#ff3b7f;
+}
+
+.progress{
+    margin-top:10px;
+    width:100%;
+    height:12px;
+    background:#ffd9e8;
+    border-radius:20px;
+    overflow:hidden;
+}
+
+.progress-fill{
+    width:15%;
+    height:100%;
+    background:#ff3b7f;
+    transition:0.3s;
+}
+
+.buttons{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    width:100%;
+    margin-top:10px;
+}
+
+button{
+    border:none;
+    border-radius:18px;
+    padding:18px;
+    font-size:17px;
+    font-weight:700;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+button:active{
+    transform:scale(0.97);
+}
+
+.feed-btn{
+    background:#ff3b7f;
+    color:white;
+}
+
+.scan-btn{
+    background:#111;
+    color:white;
+}
+
+.message{
+    margin-top:18px;
+    text-align:center;
+    color:#555;
+    min-height:24px;
+}
+
+#reader{
+    width:100%;
+    margin-top:20px;
+    overflow:hidden;
+    border-radius:20px;
+}
+
+.evolution{
+    margin-top:16px;
+    font-size:15px;
+    color:#888;
+}
+
+.reward{
+    margin-top:20px;
+    background:#fff0c9;
+    color:#7a5a00;
+    padding:14px;
+    border-radius:16px;
+    text-align:center;
+    display:none;
+    font-weight:600;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <div class="header">
+        <h1>Самокат Pet</h1>
+
+        <div class="subtitle">
+            Вырасти своего персонажа
+        </div>
+    </div>
+
+    <div class="pet-area">
+
+        <div class="pet" id="pet">
+            🥚
+        </div>
+
+        <div class="level-box">
+
+            <div class="level">
+                Уровень:
+                <span id="level">1</span>
+            </div>
+
+            <div class="progress">
+                <div class="progress-fill" id="progress"></div>
+            </div>
+
+            <div class="evolution" id="evolutionText">
+                Стадия: Яйцо
+            </div>
+
+        </div>
+
+        <div class="buttons">
+
+            <button class="feed-btn" id="feedBtn">
+                Покормить персонажа
+            </button>
+
+            <button class="scan-btn" id="scanBtn">
+                Сканировать QR
+            </button>
+
+        </div>
+
+        <div class="message" id="message"></div>
+
+        <div id="reader"></div>
+
+        <div class="reward" id="reward">
+            🎁 Поздравляем! Вы открыли коллекционную фигурку!
+        </div>
+
+    </div>
+
+</div>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<script>
+
+window.onload = function () {
+
+    let level = 1;
+    let scanner = null;
+
+    const levelText = document.getElementById("level");
+    const progress = document.getElementById("progress");
+    const pet = document.getElementById("pet");
+    const evolution = document.
+getElementById("evolutionText");
+    const message = document.getElementById("message");
+    const reward = document.getElementById("reward");
+
+    const feedBtn = document.getElementById("feedBtn");
+    const scanBtn = document.getElementById("scanBtn");
+
+    const savedLevel = localStorage.getItem("petLevel");
+
+    if (savedLevel) {
+        level = parseInt(savedLevel);
+    }
+
+    function saveLevel() {
+        localStorage.setItem("petLevel", level);
+    }
+
+    function updateUI() {
+
+        levelText.innerText = level;
+
+        let progressValue = Math.min(level * 10, 100);
+
+        progress.style.width = progressValue + "%";
+
+        if (level < 5) {
+
+            pet.innerHTML = "🥚";
+            evolution.innerText = "Стадия: Яйцо";
+
+        } else if (level < 10) {
+
+            pet.innerHTML = "🐣";
+            evolution.innerText = "Стадия: Малыш";
+
+        } else if (level < 15) {
+
+            pet.innerHTML = "🐥";
+            evolution.innerText = "Стадия: Подросток";
+
+        } else {
+
+            pet.innerHTML = "🐲";
+            evolution.innerText = "Стадия: Легендарный";
+        }
+
+        if (level >= 20) {
+            reward.style.display = "block";
+        }
+    }
+
+    function feedPet() {
+
+        level++;
+
+        saveLevel();
+
+        updateUI();
+
+        message.innerText = "Персонаж покормлен ❤️";
+    }
+
+    async function startScanner() {
+
+        if (scanner) return;
+
+        message.innerText = "Открываем камеру...";
+
+        try {
+
+            scanner = new Html5Qrcode("reader");
+
+            const cameras = await Html5Qrcode.getCameras();
+
+            if (!cameras.length) {
+
+                message.innerText = "Камера не найдена";
+                return;
+            }
+
+            await scanner.start(
+                cameras[0].id,
+                {
+                    fps: 10,
+                    qrbox: 250
+                },
+                (decodedText) => {
+
+                    level += 3;
+
+                    saveLevel();
+
+                    updateUI();
+
+                    message.innerText =
+                        "QR найден: +3 уровня";
+
+                    scanner.stop().then(() => {
+                        scanner = null;
+                    });
+                }
+            );
+
+        } catch (err) {
+
+            console.error(err);
+
+            message.innerText =
+                "Ошибка камеры. Открой через HTTPS или localhost";
+
+            scanner = null;
+        }
+    }
+
+    feedBtn.onclick = feedPet;
+    scanBtn.onclick = startScanner;
+
+    updateUI();
+};
+
+</script>
+
+</body>
+</html>
